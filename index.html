@@ -1,0 +1,250 @@
+<title>Myra</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=Noto+Nastaliq+Urdu:wght@500&display=swap">
+<style>
+/* Layout: sticky search and category strip, two-column product grid on phones (more columns when wide), fixed cart bar at the bottom, cart view replaces the catalogue. */
+:root {
+  --bg: #f3f5ef;
+  --surface: #ffffff;
+  --fg: #19261f;
+  --muted: #5d6b62;
+  --line: #d9e0d5;
+  --accent: #2b6a4a;
+  --accent-fg: #ffffff;
+  --honey: #c98a10;
+  --danger: #b3321f;
+  --font-display: "Space Grotesk", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-urdu: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101a14; --surface: #182419; --fg: #e9f0e8; --muted: #9aab9f; --line: #2a3b2f;
+    --accent: #5fc08c; --accent-fg: #08200f; --honey: #e8b24a; --danger: #f1907e; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101a14; --surface: #182419; --fg: #e9f0e8; --muted: #9aab9f; --line: #2a3b2f;
+  --accent: #5fc08c; --accent-fg: #08200f; --honey: #e8b24a; --danger: #f1907e; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; margin: 0;
+  padding-block: 0 96px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+.wrap { max-width: 1000px; margin: 0 auto; }
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); padding: 14px 0 10px; display: grid; gap: 10px; }
+.brand { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+h1 { font-family: var(--font-display); font-size: 1.5rem; margin: 0; letter-spacing: -0.01em; }
+h1 span { color: var(--accent); }
+.tag { font-size: 0.78rem; color: var(--muted); }
+h2 { font-family: var(--font-display); font-size: 1.15rem; margin: 0 0 10px; }
+input, textarea {
+  width: 100%; font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line);
+  border-radius: 10px; padding: 11px 13px; min-height: 46px;
+}
+button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.cats::-webkit-scrollbar { display: none; }
+.chip { flex: none; border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; font-weight: 500; padding: 9px 15px; border-radius: 999px; cursor: pointer; min-height: 40px; }
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 6px; }
+@media (min-width: 640px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+.tile { height: 92px; display: grid; place-items: center; font-family: var(--font-urdu); font-size: 1.7rem; color: #fff; line-height: 2.1; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+.cbody { padding: 10px; display: grid; gap: 8px; flex: 1; align-content: start; }
+.pname { font-family: var(--font-display); font-weight: 700; font-size: 0.98rem; line-height: 1.2; }
+.pnote { font-size: 0.75rem; color: var(--muted); }
+.sizes { display: flex; flex-wrap: wrap; gap: 6px; }
+.size { border: 1px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-size: 0.78rem; font-weight: 600; padding: 6px 9px; border-radius: 8px; cursor: pointer; min-height: 34px; }
+.size[aria-pressed="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-fg); }
+.price { font-family: var(--font-display); font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.add { border: 0; background: var(--accent); color: var(--accent-fg); font: inherit; font-weight: 600; padding: 10px; border-radius: 10px; cursor: pointer; min-height: 44px; width: 100%; }
+.add.done { background: var(--honey); color: #1b1300; }
+.empty { text-align: center; color: var(--muted); padding: 40px 10px; }
+.bar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; background: var(--accent); color: var(--accent-fg);
+  padding-top: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.bar-in { max-width: 1000px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bar b { font-family: var(--font-display); font-variant-numeric: tabular-nums; }
+.bar button { border: 0; background: var(--accent-fg); color: var(--accent); font: inherit; font-weight: 700; padding: 11px 16px; border-radius: 10px; cursor: pointer; min-height: 44px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 12px; }
+.back { border: 0; background: transparent; color: var(--accent); font: inherit; font-weight: 600; padding: 12px 0; cursor: pointer; min-height: 44px; }
+.line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding: 12px 0; border-bottom: 1px solid var(--line); align-items: center; }
+.line:last-child { border-bottom: 0; }
+.line .t { font-weight: 600; }
+.line .s { font-size: 0.8rem; color: var(--muted); }
+.line .amt { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.qty { display: inline-flex; align-items: center; gap: 4px; }
+.qty button { width: 40px; height: 40px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); border-radius: 10px; font-size: 1.1rem; cursor: pointer; }
+.qty span { min-width: 26px; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rm { border: 0; background: transparent; color: var(--danger); font: inherit; font-size: 0.8rem; cursor: pointer; padding: 8px 4px; min-height: 40px; }
+.total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 12px; font-size: 1.05rem; }
+.total b { font-family: var(--font-display); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.form { display: grid; gap: 10px; }
+.lab { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+.btn { border: 0; background: var(--accent); color: var(--accent-fg); font: inherit; font-weight: 600; padding: 13px 16px; border-radius: 10px; cursor: pointer; min-height: 48px; width: 100%; }
+.out { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 0.82rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 240px; overflow: auto; }
+.note { font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: no-preference) { .chip, .size, .add { transition: background 0.15s, border-color 0.15s; } }
+</style>
+
+<div class="wrap">
+  <div id="shop">
+    <div class="top">
+      <div class="brand">
+        <h1><span>Myra</span></h1>
+        <span class="tag">Khalis ghee, shahad aur mewajat</span>
+      </div>
+      <input type="text" id="q" placeholder="Dhoondein: badam, ghee, khajoor…" autocomplete="off" aria-label="Chiz dhoondein">
+      <div class="cats" id="cats" role="group" aria-label="Category"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="empty" id="none" hidden>Is naam ki koi chiz nahi mili. Doosra lafz try karein.</div>
+    <p class="note">Qeematein misaal ke taur par hain. Dukaan chalane se pehle apni asli qeematein likh lein.</p>
+  </div>
+
+  <div id="cart" hidden>
+    <button class="back" id="backBtn">← Dukaan par wapas</button>
+    <div class="panel">
+      <h2>Aap ka cart</h2>
+      <div id="lines"></div>
+      <div class="total"><span>Total</span><b id="total"></b></div>
+    </div>
+    <div class="panel">
+      <h2>Delivery ki maloomat</h2>
+      <div class="form">
+        <div><div class="lab">Naam</div><input type="text" id="fName" autocomplete="name"></div>
+        <div><div class="lab">Phone number</div><input type="text" id="fPhone" inputmode="tel" autocomplete="tel" placeholder="03xx xxxxxxx"></div>
+        <div><div class="lab">Pata</div><textarea id="fAddr" rows="3" autocomplete="street-address"></textarea></div>
+        <button class="btn" id="copyBtn">Order ka message copy karein</button>
+      </div>
+      <p class="note" id="copyNote">Message copy karke dukaan ko WhatsApp par bhej dein.</p>
+      <div class="out" id="orderOut"></div>
+    </div>
+  </div>
+</div>
+
+<div class="bar" id="bar" hidden>
+  <div class="bar-in">
+    <div><span id="barCount"></span><br><b id="barTotal"></b></div>
+    <button id="openCart">Cart dekhein</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var P = [
+    ["Desi Ghee", "دیسی گھی", "ghee", "#b6850f", "Gaye ka khalis ghee", [["500 g", 1650], ["1 kg", 3200], ["2 kg", 6300]]],
+    ["Bhains ka Ghee", "گھی", "ghee", "#a8741a", "Roz marra ke liye", [["500 g", 1400], ["1 kg", 2700], ["2 kg", 5300]]],
+    ["Jangli Shahad", "شہد", "shahad", "#c2790c", "Kachha, bina milawat", [["250 g", 900], ["500 g", 1700], ["1 kg", 3300]]],
+    ["Sidr Shahad", "سدر شہد", "shahad", "#9a5b0d", "Gehra aur khaas zaiqa", [["250 g", 1400], ["500 g", 2700], ["1 kg", 5200]]],
+    ["Badam", "بادام", "mewajat", "#7b5a3c", "Giri, taza", [["250 g", 750], ["500 g", 1450], ["1 kg", 2800]]],
+    ["Kaju", "کاجو", "mewajat", "#8a6b45", "Saabit, bade daane", [["250 g", 1100], ["500 g", 2150], ["1 kg", 4200]]],
+    ["Pista", "پستہ", "mewajat", "#4f7a3a", "Namkeen aur sada", [["250 g", 1500], ["500 g", 2900], ["1 kg", 5700]]],
+    ["Akhrot", "اخروٹ", "mewajat", "#6b4a35", "Kaghzi giri", [["250 g", 700], ["500 g", 1350], ["1 kg", 2600]]],
+    ["Chilgoza", "چلغوزہ", "mewajat", "#5d4a2c", "Sardiyon ka khaas mewa", [["250 g", 3500], ["500 g", 6900], ["1 kg", 13500]]],
+    ["Kishmish", "کشمش", "mewajat", "#6a4c7c", "Meethi, bina beej", [["250 g", 400], ["500 g", 780], ["1 kg", 1500]]],
+    ["Mewa Mix Box", "میوہ", "mewajat", "#2b6a4a", "Badam, kaju, pista, kishmish", [["500 g", 1900], ["1 kg", 3700]]],
+    ["Ajwa Khajoor", "عجوہ", "khajoor", "#3d2f2a", "Madina se, naram", [["500 g", 1800], ["1 kg", 3500]]],
+    ["Aseel Khajoor", "کھجور", "khajoor", "#6e3f26", "Rozana khane ke liye", [["500 g", 700], ["1 kg", 1350]]],
+    ["Anjeer", "انجیر", "khajoor", "#7d4a5e", "Sukhe, rasdaar", [["250 g", 650], ["500 g", 1250], ["1 kg", 2400]]]
+  ].map(function (r, i) { return { id: i, name: r[0], ur: r[1], cat: r[2], color: r[3], note: r[4], v: r[5] }; });
+  var CATS = [["all", "Sab"], ["ghee", "Ghee"], ["shahad", "Shahad"], ["mewajat", "Mewajat"], ["khajoor", "Khajoor aur phal"]];
+  var KEY = "zos-store-cart-v1";
+  var cat = "all", query = "", sel = {}, cart = [];
+
+  function $(id) { return document.getElementById(id); }
+  function rs(n) { return "Rs " + n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function load() { try { var r = JSON.parse(localStorage.getItem(KEY) || "[]"); if (Array.isArray(r)) cart = r.filter(function (l) { return P[l.pid] && P[l.pid].v[l.vi] && l.qty > 0; }); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(cart)); } catch (e) {} }
+  function total() { return cart.reduce(function (s, l) { return s + P[l.pid].v[l.vi][1] * l.qty; }, 0); }
+  function count() { return cart.reduce(function (s, l) { return s + l.qty; }, 0); }
+
+  function renderCats() {
+    $("cats").innerHTML = CATS.map(function (c) { return '<button class="chip" data-cat="' + c[0] + '" aria-pressed="' + (cat === c[0]) + '">' + c[1] + "</button>"; }).join("");
+  }
+  function renderGrid() {
+    var q = query.trim().toLowerCase();
+    var list = P.filter(function (p) {
+      return (cat === "all" || p.cat === cat) && (!q || (p.name + " " + p.note + " " + p.cat).toLowerCase().indexOf(q) > -1);
+    });
+    $("none").hidden = list.length > 0;
+    $("grid").innerHTML = list.map(function (p) {
+      var si = sel[p.id] || 0;
+      return '<div class="card"><div class="tile" style="background:' + p.color + '" lang="ur" dir="rtl">' + p.ur + "</div>" +
+        '<div class="cbody"><div><div class="pname">' + p.name + '</div><div class="pnote">' + p.note + "</div></div>" +
+        '<div class="sizes">' + p.v.map(function (v, i) { return '<button class="size" data-pid="' + p.id + '" data-vi="' + i + '" aria-pressed="' + (i === si) + '">' + v[0] + "</button>"; }).join("") + "</div>" +
+        '<div class="price">' + rs(p.v[si][1]) + '</div><button class="add" data-add="' + p.id + '">Cart mein daalein</button></div></div>';
+    }).join("");
+  }
+  function renderBar() {
+    var n = count();
+    $("bar").hidden = n === 0 || !$("cart").hidden;
+    $("barCount").textContent = n + (n === 1 ? " chiz" : " chizen");
+    $("barTotal").textContent = rs(total());
+  }
+  function orderText() {
+    var t = "Assalam o alaikum, mujhe yeh order dena hai:\n\n";
+    cart.forEach(function (l) { var p = P[l.pid], v = p.v[l.vi]; t += "- " + p.name + " (" + v[0] + ") x " + l.qty + " = " + rs(v[1] * l.qty) + "\n"; });
+    t += "\nTotal: " + rs(total()) + "\n\nNaam: " + ($("fName").value || "-") + "\nPhone: " + ($("fPhone").value || "-") + "\nPata: " + ($("fAddr").value || "-");
+    return t;
+  }
+  function renderCart() {
+    if (!cart.length) {
+      $("lines").innerHTML = '<div class="empty">Cart khali hai. Dukaan se kuch chun lein.</div>';
+    } else {
+      $("lines").innerHTML = cart.map(function (l, i) {
+        var p = P[l.pid], v = p.v[l.vi];
+        return '<div class="line"><div><div class="t">' + p.name + '</div><div class="s">' + v[0] + " · " + rs(v[1]) + ' har ek</div></div><div class="amt">' + rs(v[1] * l.qty) + "</div>" +
+          '<div class="qty"><button data-q="-1" data-i="' + i + '" aria-label="Kam karein">−</button><span>' + l.qty + '</span><button data-q="1" data-i="' + i + '" aria-label="Zyada karein">+</button></div>' +
+          '<button class="rm" data-rm="' + i + '">Hata dein</button></div>';
+      }).join("");
+    }
+    $("total").textContent = rs(total());
+    $("orderOut").textContent = cart.length ? orderText() : "Order ka message yahan nazar aayega.";
+  }
+  function view(name) {
+    var c = name === "cart";
+    $("cart").hidden = !c; $("shop").hidden = c;
+    if (c) renderCart();
+    renderBar();
+    window.scrollTo(0, 0);
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var d = b.dataset;
+    if (d.cat) { cat = d.cat; renderCats(); renderGrid(); }
+    else if (d.vi !== undefined) { sel[d.pid] = +d.vi; renderGrid(); }
+    else if (d.add !== undefined) {
+      var pid = +d.add, vi = sel[pid] || 0, f = cart.find(function (l) { return l.pid === pid && l.vi === vi; });
+      if (f) f.qty += 1; else cart.push({ pid: pid, vi: vi, qty: 1 });
+      save(); renderBar();
+      b.classList.add("done"); b.textContent = "Shamil ho gaya ✓";
+      setTimeout(function () { b.classList.remove("done"); b.textContent = "Cart mein daalein"; }, 900);
+    }
+    else if (d.q) { var l = cart[+d.i]; l.qty += +d.q; if (l.qty < 1) cart.splice(+d.i, 1); save(); renderCart(); renderBar(); }
+    else if (d.rm !== undefined) { cart.splice(+d.rm, 1); save(); renderCart(); renderBar(); }
+    else if (b.id === "openCart") view("cart");
+    else if (b.id === "backBtn") view("shop");
+    else if (b.id === "copyBtn") {
+      if (!cart.length) { $("copyNote").textContent = "Pehle cart mein kuch daalein."; return; }
+      var txt = orderText(), note = $("copyNote");
+      var fb = function () { var r = document.createRange(); r.selectNodeContents($("orderOut")); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); note.textContent = "Message select ho gaya. Dabakar rakhein aur Copy chunein."; };
+      try { navigator.clipboard.writeText(txt).then(function () { note.textContent = "Copy ho gaya. Ab dukaan ko WhatsApp par paste kar dein."; }, fb); } catch (err) { fb(); }
+    }
+  });
+  $("q").addEventListener("input", function (e) { query = e.target.value; renderGrid(); });
+  ["fName", "fPhone", "fAddr"].forEach(function (id) { $(id).addEventListener("input", function () { if (!$("cart").hidden && cart.length) $("orderOut").textContent = orderText(); }); });
+
+  load(); renderCats(); renderGrid(); renderBar();
+})();
+</script>
